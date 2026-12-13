@@ -2,7 +2,7 @@
 
 Rede social brasileira no estilo microblog, construída como projeto de estudo e portfólio: um **monolito modular** em Java com Spring Boot, com fronteiras claras entre módulos desde o primeiro dia e decisões documentadas, para que cada parte possa evoluir (ou ser extraída para um serviço) com base em medição.
 
-> **Status:** em desenvolvimento. O backend cobre autenticação, perfis, posts com respostas, curtidas, reposts, grafo de seguidores e feed (timeline), com rate limiting, cache e entrega confiável de eventos (outbox). O front-end está em [bafafa-web](https://github.com/leviberga/bafafa-web) e a busca está no [roadmap](#roadmap).
+> **Status:** em desenvolvimento. O backend cobre autenticação, perfis, busca de pessoas, sugestões, posts com respostas, curtidas, reposts, grafo de seguidores e feed (timeline), com rate limiting, cache e entrega confiável de eventos (outbox). O front-end está em [bafafa-web](https://github.com/leviberga/bafafa-web).
 ## Por que existe
 
 Dois objetivos: aprender e exercitar arquitetura de backend num problema real e conhecido (feed, grafo social, cache, filas, consistência entre armazenamentos), e ter um bom projeto de portfólio. Há também uma motivação de fundo: com o tema de soberania digital em alta, vale ter alternativas nacionais de redes sociais, sujeitas à legislação brasileira.
@@ -34,6 +34,7 @@ flowchart LR
     engagement --> ratelimit
     engagement --> outbox
     social["graph"] --> identity
+    social --> profile
     social --> ratelimit
     profile --> identity
     timeline --> social
@@ -41,6 +42,9 @@ flowchart LR
     timeline --> profile
     timeline --> engagement
     timeline --> identity
+    discovery --> profile
+    discovery --> social
+    discovery --> ratelimit
     identity -. AccountRegistered .-> profile
     post -. PostReposted / RepostRemoved .-> engagement
 ```
@@ -52,7 +56,8 @@ flowchart LR
 | `post` | Posts, respostas e reposts; paginação por cursor; cache de leitura | MongoDB (`posts`) e Redis |
 | `engagement` | Curtidas e contadores de curtidas e reposts | MongoDB (`likes`, `post_stats`, `processed_events`) |
 | `graph` | Seguir e deixar de seguir | MongoDB (`follows`) |
-| `timeline` | Feed hidratado (home e de perfil); compõe os demais módulos | não tem armazenamento próprio |
+| `timeline` | Feeds hidratados (home, explorar e perfil); compõe os demais módulos | não tem armazenamento próprio |
+| `discovery` | Busca de pessoas e sugestões de perfis para seguir | não tem armazenamento próprio |
 | `ratelimit` | Limitação de taxa por usuário, ação e IP | Redis |
 | `outbox` | Outbox transacional e transações do MongoDB | MongoDB (`outbox_messages`) |
 
@@ -94,7 +99,7 @@ Estrutura de cada módulo (versão leve de arquitetura hexagonal, com pureza só
 **Posts.**
 - Uma coleção só, com `type` (`POST`, `REPLY` ou `REPOST`), `parentId` e `rootId`. Reply de reply e busca de reply funcionam sem código duplicado.
 - `_id` é um `ObjectId`, ordenável por tempo: a paginação é **por cursor** (`_id < cursor`), nunca por offset.
-- Índices: `(authorId, _id desc)` para listar posts de um autor, `(parentId, _id)` para abrir as respostas de um post e um índice único parcial `(authorId, repostOfId)` para os reposts.
+- Índices: `(authorId, _id desc)` para listar posts de um autor, `(type, _id desc)` para explorar posts recentes, `(parentId, _id)` para abrir as respostas de um post e um índice único parcial `(authorId, repostOfId)` para os reposts.
 - Apagar é *soft delete* (`deletedAt`): a estrutura das conversas se mantém e as consultas ignoram o que foi apagado.
 - Contadores ficam fora do documento, para não invalidar o cache a cada interação.
 
@@ -104,7 +109,9 @@ Estrutura de cada módulo (versão leve de arquitetura hexagonal, com pureza só
 
 **Outbox transacional.** Curtidas e reposts gravam a mudança e o evento **na mesma transação do MongoDB** (replica set de um nó). Um relay agendado reserva cada mensagem de forma atômica e a entrega aos consumidores, com retentativa exponencial e *dead-letter* após 8 tentativas. A entrega é *at-least-once*, então os consumidores são idempotentes: o registro do evento processado e o ajuste do contador acontecem na mesma transação, e os incrementos comutam (+1 e -1 sem limite em zero), de modo que a ordem de entrega não importa. Consequência assumida: os contadores são **eventualmente consistentes**, com defasagem típica de cerca de meio segundo. Dois detalhes que valem registro: atualizar o contador dentro da transação do usuário criaria um ponto de contenção nos posts populares, e um erro dentro de uma transação do Mongo (inclusive chave duplicada) a aborta, então o tratamento de duplicidade fica fora dela, com retentativa para erros transitórios.
 
-**Grafo social.** Seguir é uma aresta `(followerId, followeeId)` com índice único, no MongoDB, com as mesmas garantias de idempotência das curtidas e um limite de 2.000 contas seguidas por usuário (que também limita o custo do feed). Os totais de seguidores e seguindo são obtidos por contagem; quando isso pesar, podem virar contadores mantidos por eventos, como os de curtidas.
+**Grafo social.** Seguir é uma aresta `(followerId, followeeId)` com índice único, no MongoDB, com as mesmas garantias de idempotência das curtidas e um limite de 2.000 contas seguidas por usuário (que também limita o custo do feed). As listas de seguidores e seguindo são ordenadas pelo `_id` da relação, com índices em `(followeeId, _id desc)` e `(followerId, _id desc)`, e perfis hidratados em lote. Os totais de seguidores e seguindo são obtidos por contagem; quando isso pesar, podem virar contadores mantidos por eventos, como os de curtidas.
+
+**Busca e sugestões de pessoas.** O perfil guarda uma cópia do handle recebida no evento de cadastro, sem joins entre módulos em tempo de consulta. O PostgreSQL normaliza caixa e acentos com `unaccent` e usa índices trigram para buscar handle ou nome, priorizando handle exato, prefixo e similaridade do nome; e-mails não participam da busca. As sugestões agregam seguidores no MongoDB, excluem o próprio usuário e quem ele já segue e completam com perfis recentes. O estado de seguimento é consultado em lote. Perfis novos só aparecem após o processamento assíncrono do cadastro.
 
 **Timeline (feed).** Estratégia de *fan-out on read*: ao abrir o feed, buscamos os posts e reposts de quem o usuário segue (mais os próprios), do mais novo ao mais antigo, com paginação por cursor, apoiados no índice `(authorId, _id)`. A resposta já vem **hidratada** (autor, contadores e estado do usuário) por consultas em lote, sem N+1, para que o front não precise de várias chamadas; reposts mostram o original e somem do feed se ele for apagado, e respostas ficam fora do feed. É deliberadamente simples e sempre consistente (apagar ou deixar de seguir vale na hora); o plano é medir com k6 e então evoluir para *fan-out on write*, ou um modelo híbrido, com números de antes e depois.
 
@@ -133,6 +140,8 @@ Todas as rotas ficam sob `/api/v1`. Erros seguem o formato `ProblemDetail` (RFC 
 | PUT | `/profiles/{handle}/follow` | autenticado | Segue um perfil (idempotente) |
 | DELETE | `/profiles/{handle}/follow` | autenticado | Deixa de seguir (idempotente) |
 | GET | `/profiles/{handle}/follow-stats` | público | Seguidores, seguindo e se o usuário já segue |
+| GET | `/profiles/{handle}/followers` | público (token opcional) | Seguidores recentes, hidratados e paginados por `cursor`; `limit` padrão 20, máximo 50 |
+| GET | `/profiles/{handle}/following` | público (token opcional) | Perfis seguidos recentemente, hidratados e paginados por `cursor`; `limit` padrão 20, máximo 50 |
 | POST | `/posts` | autenticado | Cria um post (até 280 caracteres) |
 | GET | `/posts/{id}` | público | Lê um post |
 | DELETE | `/posts/{id}` | autenticado (autor) | Apaga o próprio post |
@@ -145,7 +154,10 @@ Todas as rotas ficam sob `/api/v1`. Erros seguem o formato `ProblemDetail` (RFC 
 | DELETE | `/posts/{id}/repost` | autenticado | Desfaz o repost |
 | GET | `/posts/{id}/engagement` | público | Curtidas, reposts e se o usuário curtiu ou repostou |
 | GET | `/timeline/home` | autenticado | Feed de quem sigo e meus posts, hidratado e paginado |
+| GET | `/timeline/explore` | público (token opcional) | Posts recentes de todos, hidratados, sem respostas ou reposts; `cursor` por ID e `limit` padrão 20, máximo 50 |
 | GET | `/timeline/users/{handle}` | público | Posts e reposts de um perfil, hidratados e paginados |
+| GET | `/discovery/people?q={texto}&limit=10` | público (token opcional) | Busca de pessoas por handle ou nome; mínimo de 2 caracteres, máximo de 20 resultados |
+| GET | `/discovery/suggestions?limit=5` | autenticado | Sugestões por seguidores, completadas por perfis recentes; máximo de 20 resultados |
 
 ## Como rodar
 
@@ -166,6 +178,7 @@ Configuração relevante:
 | `bafafa.auth.refresh-token-ttl` | Validade do refresh token (padrão `30d`) |
 | `bafafa.auth.refresh-cookie-secure` | `false` em desenvolvimento local (http); deve ser `true` em produção (https) |
 | `bafafa.auth.rate-limit.*` | Limites de cadastro por IP, login por IP e login por conta (`capacity` e `period`) |
+| `bafafa.discovery.rate-limit.*` | Limites compartilhados entre busca e sugestões, por IP visitante ou usuário autenticado (`capacity` e `period`) |
 | `bafafa.post.cache.ttl` | Validade do cache de posts (padrão `10m`) |
 | `bafafa.outbox.*` | Tentativas máximas, atraso base de retentativa, reserva e tamanho do lote do relay |
 | `bafafa.cors.allowed-origins` | Origens permitidas pelo CORS (padrão `http://localhost:5173`) |
@@ -190,6 +203,7 @@ Os testes de integração usam **Testcontainers** com PostgreSQL, MongoDB (como 
 - Curtidas e reposts: idempotência, contadores corretos (eventualmente consistentes, verificados com Awaitility), regras de elegibilidade e **testes de concorrência** (várias requisições simultâneas contam uma vez por usuário).
 - Outbox: entrega, rollback sem rastro, retentativa e dead-letter.
 - Grafo e timeline: seguir e deixar de seguir, ordenação e paginação do feed, exclusão de respostas e de desconhecidos, hidratação dos contadores, reposts que mostram o original e somem se ele for apagado.
+- Discovery: normalização e ranking de busca, seguimento em lote, sugestões, backfill do handle e limites por IP e usuário.
 - Rate limiter: capacidade, rejeição com `Retry-After`, chaves independentes e recarga de tokens ao longo do tempo.
 
 Uma configuração compartilhada de containers (`TestcontainersConfiguration`) permite reaproveitar os mesmos containers e o mesmo contexto Spring entre as classes de teste.
