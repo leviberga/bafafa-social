@@ -41,7 +41,8 @@ class DefaultProfileApi implements ProfileApi {
             Profile profile = byId.get(id);
             // O perfil nasce por evento: se ainda não existir, usamos o handle como nome.
             String displayName = profile != null ? profile.getDisplayName() : account.handle();
-            cards.put(id, new AuthorCard(id, account.handle(), displayName));
+            String bio = profile != null ? profile.getBio() : "";
+            cards.put(id, new AuthorCard(id, account.handle(), displayName, bio));
         });
         return cards;
     }

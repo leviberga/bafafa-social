@@ -21,5 +21,9 @@ public final class GraphErrors {
         public FollowLimitReached() {
             super("Limite de contas seguidas atingido");
         }
+
+    }
+
+    public static class InvalidCursor extends RuntimeException {
     }
 }

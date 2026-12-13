@@ -51,6 +51,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/posts", "/api/v1/posts/**").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/v1/profiles/*/follow-stats",
+                                "/api/v1/profiles/*/followers",
+                                "/api/v1/profiles/*/following",
                                 "/api/v1/discovery/people",
                                 "/api/v1/timeline/explore",
                                 "/api/v1/timeline/users/*",

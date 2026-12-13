@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -41,5 +42,23 @@ class GraphController {
     FollowService.FollowStats stats(@AuthenticationPrincipal Jwt jwt, @PathVariable String handle) {
         UUID viewerId = jwt == null ? null : UUID.fromString(jwt.getSubject());
         return follows.stats(handle, viewerId);
+    }
+
+    @GetMapping("/followers")
+    FollowService.FollowPage followers(@AuthenticationPrincipal Jwt jwt, @PathVariable String handle,
+                                      @RequestParam(required = false) String cursor,
+                                      @RequestParam(defaultValue = "20") int limit) {
+        return follows.followers(handle, viewerId(jwt), cursor, limit);
+    }
+
+    @GetMapping("/following")
+    FollowService.FollowPage following(@AuthenticationPrincipal Jwt jwt, @PathVariable String handle,
+                                      @RequestParam(required = false) String cursor,
+                                      @RequestParam(defaultValue = "20") int limit) {
+        return follows.following(handle, viewerId(jwt), cursor, limit);
+    }
+
+    private static UUID viewerId(Jwt jwt) {
+        return jwt == null ? null : UUID.fromString(jwt.getSubject());
     }
 }

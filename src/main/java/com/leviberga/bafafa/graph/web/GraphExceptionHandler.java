@@ -23,4 +23,9 @@ class GraphExceptionHandler {
     ProblemDetail limitReached() {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Limite de contas seguidas atingido.");
     }
+
+    @ExceptionHandler(GraphErrors.InvalidCursor.class)
+    ProblemDetail invalidCursor() {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Cursor inválido.");
+    }
 }

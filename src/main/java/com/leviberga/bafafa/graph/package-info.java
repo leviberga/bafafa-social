@@ -1,2 +1,2 @@
-@org.springframework.modulith.ApplicationModule(allowedDependencies = {"identity", "ratelimit"})
+@org.springframework.modulith.ApplicationModule(allowedDependencies = {"identity", "profile", "ratelimit"})
 package com.leviberga.bafafa.graph;

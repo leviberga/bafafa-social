@@ -1,6 +1,7 @@
 package com.leviberga.bafafa.graph.domain;
 
 import org.bson.types.ObjectId;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
@@ -20,4 +21,11 @@ public interface FollowRepository extends MongoRepository<Follow, ObjectId> {
 
     List<Follow> findByFollowerIdAndFolloweeIdIn(String followerId, Collection<String> followeeIds);
 
+    List<Follow> findByFolloweeIdOrderByIdDesc(String followeeId, Limit limit);
+
+    List<Follow> findByFolloweeIdAndIdLessThanOrderByIdDesc(String followeeId, ObjectId before, Limit limit);
+
+    List<Follow> findByFollowerIdOrderByIdDesc(String followerId, Limit limit);
+
+    List<Follow> findByFollowerIdAndIdLessThanOrderByIdDesc(String followerId, ObjectId before, Limit limit);
 }
