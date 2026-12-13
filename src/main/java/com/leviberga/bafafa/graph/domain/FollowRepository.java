@@ -4,6 +4,7 @@ import org.bson.types.ObjectId;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
+import java.util.Collection;
 
 public interface FollowRepository extends MongoRepository<Follow, ObjectId> {
 
@@ -16,4 +17,7 @@ public interface FollowRepository extends MongoRepository<Follow, ObjectId> {
     long countByFolloweeId(String followeeId);
 
     List<Follow> findByFollowerId(String followerId);
+
+    List<Follow> findByFollowerIdAndFolloweeIdIn(String followerId, Collection<String> followeeIds);
+
 }

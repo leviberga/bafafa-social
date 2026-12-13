@@ -22,11 +22,11 @@ public class ProfileService {
 
     /** Idempotente: o mesmo evento pode ser entregue mais de uma vez. */
     @Transactional
-    public void createFor(UUID accountId, String displayName) {
+    public void createFor(UUID accountId, String handle, String displayName) {
         if (profiles.existsById(accountId)) {
             return;
         }
-        profiles.save(Profile.create(accountId, displayName, clock.instant()));
+        profiles.save(Profile.create(accountId, handle, displayName, clock.instant()));
     }
 
     @Transactional(readOnly = true)

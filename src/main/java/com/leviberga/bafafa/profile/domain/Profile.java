@@ -21,6 +21,9 @@ public class Profile {
     @Column(name = "account_id")
     private UUID accountId;
 
+    @Column(nullable = false, unique = true, length = 30)
+    private String handle;
+
     @Column(name = "display_name", nullable = false)
     private String displayName;
 
@@ -33,9 +36,10 @@ public class Profile {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    public static Profile create(UUID accountId, String displayName, Instant now) {
+    public static Profile create(UUID accountId, String handle, String displayName, Instant now) {
         Profile profile = new Profile();
         profile.accountId = accountId;
+        profile.handle = handle;
         profile.displayName = displayName;
         profile.bio = "";
         profile.createdAt = now;

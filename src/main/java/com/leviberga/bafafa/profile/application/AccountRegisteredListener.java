@@ -13,6 +13,6 @@ class AccountRegisteredListener {
 
     @ApplicationModuleListener
     void on(AccountRegistered event) {
-        profiles.createFor(event.accountId(), event.displayName());
+        profiles.createFor(event.accountId(), event.handle(), event.displayName());
     }
 }

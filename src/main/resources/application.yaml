@@ -25,3 +25,7 @@ bafafa:
   post:
     cache:
       ttl: 10m
+  discovery:
+    rate-limit:
+      per-ip:   { capacity: 60,  period: 1m }
+      per-user: { capacity: 120, period: 1m }
