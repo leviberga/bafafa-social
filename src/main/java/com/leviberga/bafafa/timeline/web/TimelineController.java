@@ -29,6 +29,13 @@ class TimelineController {
         return timeline.home(UUID.fromString(jwt.getSubject()), cursor, limit);
     }
 
+    @GetMapping("/explore")
+    Timeline.Page explore(@AuthenticationPrincipal Jwt jwt,
+                          @RequestParam(required = false) String cursor,
+                          @RequestParam(defaultValue = "20") int limit) {
+        return timeline.explore(viewerId(jwt), cursor, limit);
+    }
+
     @GetMapping("/users/{handle}")
     Timeline.Page ofUser(@AuthenticationPrincipal Jwt jwt, @PathVariable String handle,
                          @RequestParam(required = false) String cursor,

@@ -45,6 +45,11 @@ public class TimelineService {
         return assemble(authors, viewerId, cursor, limit);
     }
 
+    public Timeline.Page explore(UUID viewerId, String cursor, int rawLimit) {
+        int limit = clamp(rawLimit);
+        return assembleCandidates(posts.findRecentPosts(cursor, limit + 1), viewerId, limit);
+    }
+
     public Timeline.Page ofUser(String handle, UUID viewerId, String cursor, int limit) {
         AccountSummary account = identity.findByHandle(handle.trim().toLowerCase(Locale.ROOT))
                 .orElseThrow(TimelineErrors.AuthorNotFound::new);
@@ -105,9 +110,12 @@ public class TimelineService {
     }
 
     private Timeline.Page assemble(Collection<String> authorIds, UUID viewerId, String cursor, int rawLimit) {
-        int limit = Math.min(Math.max(rawLimit, 1), MAX_LIMIT);
+        int limit = clamp(rawLimit);
+        return assembleCandidates(posts.findFeedCandidates(authorIds, cursor, limit + 1), viewerId, limit);
+    }
 
-        List<PostView> candidates = new ArrayList<>(posts.findFeedCandidates(authorIds, cursor, limit + 1));
+    private Timeline.Page assembleCandidates(List<PostView> found, UUID viewerId, int limit) {
+        List<PostView> candidates = new ArrayList<>(found);
         String nextCursor = null;
         if (candidates.size() > limit) {
             candidates = new ArrayList<>(candidates.subList(0, limit));
@@ -141,6 +149,10 @@ public class TimelineService {
                 .filter(Objects::nonNull)
                 .toList();
         return new Timeline.Page(items, nextCursor);
+    }
+
+    private static int clamp(int limit) {
+        return Math.min(Math.max(limit, 1), MAX_LIMIT);
     }
 
     private static Timeline.Item toItem(Entry entry, Map<UUID, AuthorCard> cards,

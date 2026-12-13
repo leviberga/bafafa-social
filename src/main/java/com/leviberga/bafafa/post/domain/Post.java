@@ -14,6 +14,7 @@ import java.time.Instant;
 @Document(collection = "posts")
 @CompoundIndexes({
         @CompoundIndex(name = "author_newest", def = "{'authorId': 1, '_id': -1}"),
+        @CompoundIndex(name = "type_newest", def = "{'type': 1, '_id': -1}"),
         @CompoundIndex(name = "replies_oldest", def = "{'parentId': 1, '_id': 1}"),
         @CompoundIndex(name = "repost_unique", def = "{'authorId': 1, 'repostOfId': 1}",
                 unique = true, partialFilter = "{ 'repostOfId': { '$exists': true } }")

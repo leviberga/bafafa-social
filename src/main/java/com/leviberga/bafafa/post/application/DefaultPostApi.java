@@ -60,6 +60,16 @@ class DefaultPostApi implements PostApi {
     }
 
     @Override
+    public List<PostView> findRecentPosts(String beforeCursor, int limit) {
+        Limit fetch = Limit.of(limit);
+        List<Post> found = (beforeCursor == null || beforeCursor.isBlank())
+                ? repository.findByTypeAndDeletedAtIsNullOrderByIdDesc(PostType.POST, fetch)
+                : repository.findByTypeAndIdLessThanAndDeletedAtIsNullOrderByIdDesc(
+                PostType.POST, parseCursor(beforeCursor), fetch);
+        return found.stream().map(DefaultPostApi::toView).toList();
+    }
+
+    @Override
     public Map<String, PostView> findVisibleByIds(Collection<String> postIds) {
         Map<String, PostView> result = new HashMap<>();
         repository.findAllById(toObjectIds(postIds)).stream()

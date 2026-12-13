@@ -21,6 +21,11 @@ public interface PostRepository extends MongoRepository<Post, ObjectId> {
     List<Post> findByAuthorIdInAndTypeInAndIdLessThanAndDeletedAtIsNullOrderByIdDesc(
             Collection<String> authorIds, Collection<PostType> types, ObjectId before, Limit limit);
 
+    List<Post> findByTypeAndDeletedAtIsNullOrderByIdDesc(PostType type, Limit limit);
+
+    List<Post> findByTypeAndIdLessThanAndDeletedAtIsNullOrderByIdDesc(
+            PostType type, ObjectId before, Limit limit);
+
     List<Post> findByAuthorIdAndRepostOfIdIn(String authorId, Collection<ObjectId> originals);
 
     List<Post> findByParentIdAndDeletedAtIsNullOrderByIdAsc(ObjectId parentId, Limit limit);
