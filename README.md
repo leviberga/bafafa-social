@@ -1,5 +1,7 @@
 # Bafafá
 
+[![CI](https://github.com/leviberga/bafafa-social/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/leviberga/bafafa-social/actions/workflows/ci.yml)
+
 Rede social brasileira no estilo microblog, construída como projeto de estudo e portfólio: um **monolito modular** em Java com Spring Boot, com fronteiras claras entre módulos desde o primeiro dia e decisões documentadas, para que cada parte possa evoluir (ou ser extraída para um serviço) com base em medição.
 
 > **Status:** em desenvolvimento. O backend cobre autenticação, perfis, busca de pessoas, sugestões, posts com respostas, curtidas, reposts, grafo de seguidores e feed (timeline), com rate limiting, cache e entrega confiável de eventos (outbox). O front-end está em [bafafa-web](https://github.com/leviberga/bafafa-web).
@@ -194,9 +196,12 @@ Problemas comuns no ambiente local:
 ./mvnw test
 ```
 
+O GitHub Actions executa a mesma suíte com Java 21 em pushes e pull requests para `main`; o Docker do runner é usado pelo Testcontainers.
+
 Os testes de integração usam **Testcontainers** com PostgreSQL, MongoDB (como replica set) e Redis reais (nada de bancos em memória), então o Docker precisa estar rodando. Eles sobem o Flyway do zero e deixam o Hibernate validar o schema, o que também garante que as migrações funcionam. A estratégia:
 
 - `ModularityTests`: valida as fronteiras entre módulos.
+- Testes unitários: composição e paginação da timeline, backoff e dead-letter do relay e raízes de respostas em `Post.reply`.
 - Autenticação: cadastro, login, `/me`, senha errada, e-mail duplicado, rotação e **reuso do refresh token revogando a sessão**, logout, e os limites por IP e por conta.
 - Perfil: o perfil nasce do evento de cadastro e pode ser editado.
 - Posts: criação, respostas em thread com a mesma raiz, paginação por cursor, exclusão apenas pelo autor, ids e cursores inválidos, cache de leitura (o dado some do banco e a API continua respondendo) e rate limit por usuário e por ação.
