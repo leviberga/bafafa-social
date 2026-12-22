@@ -1,0 +1,5 @@
+[
+  {"handle":"seed_1","accountId":"00000000-0000-0000-0000-000000000001","accessToken":"fixture-only","followingCount":20},
+  {"handle":"seed_2","accountId":"00000000-0000-0000-0000-000000000002","accessToken":"fixture-only","followingCount":500},
+  {"handle":"seed_3","accountId":"00000000-0000-0000-0000-000000000003","accessToken":"fixture-only","followingCount":1600}
+]
