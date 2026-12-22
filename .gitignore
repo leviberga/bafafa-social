@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+loadtest/data/users.json
+loadtest/results/*.json
+loadtest/results/*-report.md

@@ -1,0 +1,7 @@
+bafafa:
+  seed:
+    users: 5000
+    posts-per-user: 20
+    random-seed: 42
+    reset: false
+    password: ${BAFAFA_SEED_PASSWORD:senha-seed-local-123}

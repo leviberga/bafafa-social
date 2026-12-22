@@ -190,6 +190,68 @@ Problemas comuns no ambiente local:
 - **Porta 27017 ocupada**: se houver um MongoDB instalado no Windows como serviço, ele atende antes do container e, por não ser um replica set, as transações falham (`Transaction numbers are only allowed on a replica set member`). Pare o serviço.
 - **`There are already Docker Compose services running, skipping startup`**: o Spring Boot só sobe os containers quando nenhum serviço do compose está rodando. Se só parte deles estiver de pé, rode `docker compose down` (sem `-v`, que apagaria os dados) e deixe a aplicação subir o conjunto.
 
+## Observabilidade
+
+Por padrão a gestão escuta somente em `127.0.0.1:8081`, com `health` e `prometheus`.
+Para o Prometheus em Docker alcançar a aplicação executada no host, inicie a aplicação
+em desenvolvimento com `MANAGEMENT_SERVER_ADDRESS=0.0.0.0` e suba:
+
+```shell
+docker compose --profile observability up -d
+```
+
+No PowerShell, defina `$env:MANAGEMENT_SERVER_ADDRESS = "0.0.0.0"` antes de iniciar
+a aplicação. A abertura em todas as interfaces é apenas para desenvolvimento:
+**nunca publique a porta 8081 em ambiente público**; restrinja-a por firewall e rede.
+
+- Métricas: http://localhost:8081/actuator/prometheus
+- Saúde: http://localhost:8081/actuator/health
+- Prometheus: http://localhost:9090
+- Grafana: http://localhost:3000 — usuário `admin`, senha `admin` (locais).
+
+O dashboard provisionado **Bafafá** aparece no Grafana. As credenciais e configurações
+acima são destinadas exclusivamente ao desenvolvimento local.
+
+## Dados para teste de carga
+
+O gerador é restrito aos perfis `seed,loadtest`, recusa o perfil `prod` e exige
+PostgreSQL, MongoDB e Redis standalone em `localhost`. Use bancos locais de desenvolvimento isolados
+e mantenha outras instâncias da aplicação paradas durante a geração ou o reset.
+O perfil `loadtest` sozinho aumenta os limites de taxa e o TTL dos access tokens
+para 24 horas; ele também é incompatível com `prod`.
+
+Com Docker em execução, para gerar o dataset padrão:
+
+```shell
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=seed,loadtest"
+```
+
+No Windows, use `.\mvnw.cmd` no lugar de `./mvnw`. A aplicação permanece em execução
+após a geração. Para recriar os dados, pare-a e execute:
+
+```shell
+./mvnw spring-boot:run "-Dspring-boot.run.profiles=seed,loadtest" "-Dspring-boot.run.arguments=--bafafa.seed.reset=true"
+```
+
+O reset remove apenas documentos marcados e contas/perfis registrados pelo próprio
+seed; ele é recusado se houver interações externas ou refresh tokens associados
+às contas geradas. Um handle ou ID já ocupado por dados externos causa erro em vez
+de sobrescrita. Não execute contra um banco de produção, mesmo que esteja local.
+
+Por padrão são 5.000 contas, 20 posts por conta e semente `42`. Ajuste com
+`bafafa.seed.users`, `bafafa.seed.posts-per-user` e `bafafa.seed.random-seed`.
+O instante de referência é registrado na primeira execução e reutilizado no reset;
+`bafafa.seed.reference-time` permite fixá-lo explicitamente, em UTC, por exemplo
+`2026-06-01T12:00:00Z`. Com a mesma configuração e referência, o dataset lógico é
+reproduzível; o salt BCrypt e os horários dos tokens são novos em cada execução.
+
+A senha compartilhada local padrão é `senha-seed-local-123`; substitua-a pela
+variável `BAFAFA_SEED_PASSWORD`. O arquivo gerado `loadtest/data/users.json`,
+ignorado pelo Git, contém handles, IDs, tokens válidos por 24 horas e quantidades de
+contas seguidas. **Trate-o como credencial**, não o compartilhe nem o use fora do
+ambiente local. A saída do gerador informa contagens de usuários, posts, follows,
+curtidas e reposts, além dos percentis p50/p95/p99 e máximo de seguidores.
+
 ## Testes
 
 ```bash
