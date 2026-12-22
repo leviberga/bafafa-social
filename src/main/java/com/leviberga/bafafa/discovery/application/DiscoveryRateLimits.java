@@ -23,9 +23,9 @@ public class DiscoveryRateLimits {
 
     public void acquire(UUID viewerId, String ip) {
         if (viewerId == null) {
-            limiter.acquire("discovery:ip:" + ip, perIp);
+            limiter.acquire(RateLimiter.Action.DISCOVERY, "discovery:ip:" + ip, perIp);
         } else {
-            limiter.acquire("discovery:user:" + viewerId, perUser);
+            limiter.acquire(RateLimiter.Action.DISCOVERY, "discovery:user:" + viewerId, perUser);
         }
     }
 }

@@ -47,12 +47,12 @@ public class PostService {
     }
 
     public Post create(UUID authorId, String text) {
-        rateLimiter.acquire("post:create:" + authorId, CREATE_POLICY);
+        rateLimiter.acquire(RateLimiter.Action.POST_CREATE, "post:create:" + authorId, CREATE_POLICY);
         return posts.save(Post.create(authorId.toString(), text.trim(), clock.instant()));
     }
 
     public Post reply(UUID authorId, String parentId, String text) {
-        rateLimiter.acquire("post:reply:" + authorId, REPLY_POLICY);
+        rateLimiter.acquire(RateLimiter.Action.POST_REPLY, "post:reply:" + authorId, REPLY_POLICY);
         Post parent = findVisibleCached(parentId);
         if (parent.getType() == PostType.REPOST) {
             throw new PostErrors.NotInteractable();
@@ -122,7 +122,7 @@ public class PostService {
     private static final RateLimitPolicy REPOST_POLICY = new RateLimitPolicy(30, Duration.ofMinutes(1));
 
     public Post repost(UUID userId, String originalId) {
-        rateLimiter.acquire("post:repost:" + userId, REPOST_POLICY);
+        rateLimiter.acquire(RateLimiter.Action.POST_REPOST, "post:repost:" + userId, REPOST_POLICY);
         Post original = findVisibleCached(originalId);
         if (original.getType() == PostType.REPOST) {
             throw new PostErrors.NotInteractable();

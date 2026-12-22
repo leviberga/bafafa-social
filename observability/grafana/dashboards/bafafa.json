@@ -1,0 +1,101 @@
+{
+  "uid": "bafafa",
+  "title": "Bafafá",
+  "schemaVersion": 41,
+  "version": 1,
+  "tags": ["bafafa"],
+  "timezone": "browser",
+  "refresh": "15s",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "Latência HTTP por rota (p50/p95/p99)",
+      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 9},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "targets": [
+        {"refId": "A", "expr": "histogram_quantile(0.50, sum by (le, method, uri) (rate(http_server_requests_seconds_bucket{uri!=\"UNKNOWN\"}[5m])))", "legendFormat": "{{method}} {{uri}} p50"},
+        {"refId": "B", "expr": "histogram_quantile(0.95, sum by (le, method, uri) (rate(http_server_requests_seconds_bucket{uri!=\"UNKNOWN\"}[5m])))", "legendFormat": "{{method}} {{uri}} p95"},
+        {"refId": "C", "expr": "histogram_quantile(0.99, sum by (le, method, uri) (rate(http_server_requests_seconds_bucket{uri!=\"UNKNOWN\"}[5m])))", "legendFormat": "{{method}} {{uri}} p99"}
+      ]
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "Requisições por rota",
+      "gridPos": {"x": 0, "y": 9, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "sum by (method, uri) (rate(http_server_requests_seconds_count[5m]))", "legendFormat": "{{method}} {{uri}}"}]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Erros HTTP 4xx e 5xx",
+      "gridPos": {"x": 12, "y": 9, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "sum by (status, uri) (rate(http_server_requests_seconds_count{status=~\"4..|5..\"}[5m]))", "legendFormat": "{{status}} {{uri}}"}]
+    },
+    {
+      "id": 4, "type": "timeseries", "title": "JVM heap",
+      "gridPos": {"x": 0, "y": 17, "w": 8, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
+      "targets": [
+        {"refId": "A", "expr": "sum(jvm_memory_used_bytes{area=\"heap\"})", "legendFormat": "Usado"},
+        {"refId": "B", "expr": "sum(jvm_memory_max_bytes{area=\"heap\"})", "legendFormat": "Máximo"}
+      ]
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "JVM pausas de GC",
+      "gridPos": {"x": 8, "y": 17, "w": 8, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "sum by (action) (rate(jvm_gc_pause_seconds_sum[5m]))", "legendFormat": "{{action}} s/s"}]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "JVM threads",
+      "gridPos": {"x": 16, "y": 17, "w": 8, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "jvm_threads_live_threads", "legendFormat": "Ativas"},
+        {"refId": "B", "expr": "jvm_threads_daemon_threads", "legendFormat": "Daemon"}
+      ]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Pool Hikari",
+      "gridPos": {"x": 0, "y": 25, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "hikaricp_connections_active", "legendFormat": "{{pool}} ativas"},
+        {"refId": "B", "expr": "hikaricp_connections_idle", "legendFormat": "{{pool}} ociosas"},
+        {"refId": "C", "expr": "hikaricp_connections_pending", "legendFormat": "{{pool}} aguardando"},
+        {"refId": "D", "expr": "hikaricp_connections_max", "legendFormat": "{{pool}} máximo"}
+      ]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Taxa de acerto do cache de posts",
+      "gridPos": {"x": 12, "y": 25, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "percentunit", "min": 0, "max": 1}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "sum(rate(bafafa_post_cache_total{result=\"hit\"}[5m])) / sum(rate(bafafa_post_cache_total{result=~\"hit|miss\"}[5m]))", "legendFormat": "Acertos"}]
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "Outbox backlog",
+      "gridPos": {"x": 0, "y": 33, "w": 8, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [{"refId": "A", "expr": "bafafa_outbox_backlog", "legendFormat": "{{status}}"}]
+    },
+    {
+      "id": 10, "type": "timeseries", "title": "Outbox lag da pendência mais antiga",
+      "gridPos": {"x": 8, "y": 33, "w": 8, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "bafafa_outbox_lag_seconds", "legendFormat": "Lag"}]
+    },
+    {
+      "id": 11, "type": "timeseries", "title": "Rejeições do rate limit",
+      "gridPos": {"x": 16, "y": 33, "w": 8, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "sum by (action) (rate(bafafa_ratelimit_rejected_total[5m]))", "legendFormat": "{{action}}"}]
+    }
+  ]
+}

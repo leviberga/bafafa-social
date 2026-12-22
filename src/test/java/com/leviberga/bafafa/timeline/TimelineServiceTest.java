@@ -13,6 +13,7 @@ import com.leviberga.bafafa.profile.ProfileApi;
 import com.leviberga.bafafa.timeline.application.Timeline;
 import com.leviberga.bafafa.timeline.application.TimelineErrors;
 import com.leviberga.bafafa.timeline.application.TimelineService;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -37,7 +38,8 @@ class TimelineServiceTest {
     private final ProfileApi profiles = mock(ProfileApi.class);
     private final EngagementApi engagement = mock(EngagementApi.class);
     private final IdentityApi identity = mock(IdentityApi.class);
-    private final TimelineService service = new TimelineService(graph, posts, profiles, engagement, identity);
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
+    private final TimelineService service = new TimelineService(graph, posts, profiles, engagement, identity, meters);
 
     @Test
     void homeHydratesRepostsInOrderAndPaginatesByCandidateId() {
@@ -68,6 +70,15 @@ class TimelineServiceTest {
         assertEquals(new Timeline.Engagement(3, 4, false, true), page.items().get(1).post().engagement());
         assertNull(page.items().getFirst().repostedBy());
         verify(posts).findFeedCandidates(authors, "cursor", 3);
+        assertEquals(1, meters.get("bafafa.timeline.home").tag("strategy", "pull").timer().count());
+    }
+
+    @Test
+    void threadTimerRecordsFailuresWithoutTaggingPostIds() {
+        assertThrows(TimelineErrors.PostNotFound.class, () -> service.thread("missing", null));
+        var timer = meters.get("bafafa.timeline.thread").timer();
+        assertEquals(1, timer.count());
+        assertEquals(List.of(), timer.getId().getTags());
     }
 
     @Test

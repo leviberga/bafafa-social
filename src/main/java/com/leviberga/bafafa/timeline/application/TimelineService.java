@@ -10,6 +10,7 @@ import com.leviberga.bafafa.post.PostView;
 import com.leviberga.bafafa.post.PostViewPage;
 import com.leviberga.bafafa.profile.AuthorCard;
 import com.leviberga.bafafa.profile.ProfileApi;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -35,11 +36,17 @@ public class TimelineService {
     private final ProfileApi profiles;
     private final EngagementApi engagement;
     private final IdentityApi identity;
+    private final MeterRegistry meters;
 
     private record Entry(PostView candidate, PostView shown) {
     }
 
     public Timeline.Page home(UUID viewerId, String cursor, int limit) {
+        return meters.timer("bafafa.timeline.home", "strategy", "pull")
+                .record(() -> homePull(viewerId, cursor, limit));
+    }
+
+    private Timeline.Page homePull(UUID viewerId, String cursor, int limit) {
         Set<String> authors = new HashSet<>(graph.followingIds(viewerId.toString()));
         authors.add(viewerId.toString());
         return assemble(authors, viewerId, cursor, limit);
@@ -57,6 +64,10 @@ public class TimelineService {
     }
 
     public Timeline.PostThread thread(String postId, UUID viewerId) {
+        return meters.timer("bafafa.timeline.thread").record(() -> loadThread(postId, viewerId));
+    }
+
+    private Timeline.PostThread loadThread(String postId, UUID viewerId) {
         PostView post = findInteractable(postId);
         PostView parent = post.parentId() == null
                 ? null

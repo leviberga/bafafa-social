@@ -37,7 +37,7 @@ public class EngagementService {
     }
 
     public void like(UUID userId, String rawPostId) {
-        rateLimiter.acquire("engagement:like:" + userId, LIKE_POLICY);
+        rateLimiter.acquire(RateLimiter.Action.ENGAGEMENT_LIKE, "engagement:like:" + userId, LIKE_POLICY);
         String postId = visiblePostId(rawPostId);
         String user = userId.toString();
 
@@ -54,7 +54,7 @@ public class EngagementService {
     }
 
     public void unlike(UUID userId, String rawPostId) {
-        rateLimiter.acquire("engagement:like:" + userId, LIKE_POLICY);
+        rateLimiter.acquire(RateLimiter.Action.ENGAGEMENT_LIKE, "engagement:like:" + userId, LIKE_POLICY);
         String postId = visiblePostId(rawPostId);
         String user = userId.toString();
 

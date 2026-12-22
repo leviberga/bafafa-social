@@ -24,11 +24,11 @@ public class AuthRateLimits {
     }
 
     public void beforeRegister(String clientIp) {
-        limiter.acquire("auth:register:ip:" + clientIp, registerPerIp);
+        limiter.acquire(RateLimiter.Action.AUTH_REGISTER, "auth:register:ip:" + clientIp, registerPerIp);
     }
 
     public void beforeLogin(String clientIp, String identifier) {
-        limiter.acquire("auth:login:ip:" + clientIp, loginPerIp);
-        limiter.acquire("auth:login:account:" + identifier.trim().toLowerCase(Locale.ROOT), loginPerAccount);
+        limiter.acquire(RateLimiter.Action.AUTH_LOGIN, "auth:login:ip:" + clientIp, loginPerIp);
+        limiter.acquire(RateLimiter.Action.AUTH_LOGIN, "auth:login:account:" + identifier.trim().toLowerCase(Locale.ROOT), loginPerAccount);
     }
 }

@@ -6,6 +6,7 @@ import com.leviberga.bafafa.post.PostViewPage;
 import com.leviberga.bafafa.post.domain.Post;
 import com.leviberga.bafafa.post.domain.PostRepository;
 import com.leviberga.bafafa.post.domain.PostType;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
 import org.springframework.data.domain.Limit;
@@ -27,6 +28,7 @@ class DefaultPostApi implements PostApi {
 
     private final PostService posts;
     private final PostRepository repository;
+    private final MeterRegistry meters;
 
     @Override
     public Optional<String> resolveVisibleId(String rawPostId) {
@@ -48,6 +50,11 @@ class DefaultPostApi implements PostApi {
 
     @Override
     public List<PostView> findFeedCandidates(Collection<String> authorIds, String beforeCursor, int limit) {
+        return meters.timer("bafafa.post.feed.query", "type", "candidates")
+                .record(() -> findFeedCandidatesTimed(authorIds, beforeCursor, limit));
+    }
+
+    private List<PostView> findFeedCandidatesTimed(Collection<String> authorIds, String beforeCursor, int limit) {
         if (authorIds.isEmpty()) {
             return List.of();
         }
@@ -61,6 +68,11 @@ class DefaultPostApi implements PostApi {
 
     @Override
     public List<PostView> findRecentPosts(String beforeCursor, int limit) {
+        return meters.timer("bafafa.post.feed.query", "type", "recent")
+                .record(() -> findRecentPostsTimed(beforeCursor, limit));
+    }
+
+    private List<PostView> findRecentPostsTimed(String beforeCursor, int limit) {
         Limit fetch = Limit.of(limit);
         List<Post> found = (beforeCursor == null || beforeCursor.isBlank())
                 ? repository.findByTypeAndDeletedAtIsNullOrderByIdDesc(PostType.POST, fetch)

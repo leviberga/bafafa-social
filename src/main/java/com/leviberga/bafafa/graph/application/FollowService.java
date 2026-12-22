@@ -48,7 +48,7 @@ public class FollowService {
     }
 
     public void follow(UUID followerId, String handle) {
-        rateLimiter.acquire("graph:follow:" + followerId, POLICY);
+        rateLimiter.acquire(RateLimiter.Action.GRAPH_FOLLOW, "graph:follow:" + followerId, POLICY);
         String followee = resolve(handle);
         String follower = followerId.toString();
 
@@ -69,7 +69,7 @@ public class FollowService {
     }
 
     public void unfollow(UUID followerId, String handle) {
-        rateLimiter.acquire("graph:follow:" + followerId, POLICY);
+        rateLimiter.acquire(RateLimiter.Action.GRAPH_FOLLOW, "graph:follow:" + followerId, POLICY);
         follows.deleteByFollowerIdAndFolloweeId(followerId.toString(), resolve(handle));
     }
 

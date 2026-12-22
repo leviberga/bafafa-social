@@ -13,6 +13,7 @@ import java.time.Instant;
 
 @Document(collection = "outbox_messages")
 @CompoundIndex(name = "claimable", def = "{'status': 1, 'availableAt': 1, '_id': 1}")
+@CompoundIndex(name = "status_created_at", def = "{'status': 1, 'createdAt': 1}")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OutboxMessage {
