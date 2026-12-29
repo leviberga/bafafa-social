@@ -241,6 +241,8 @@ java -jar target\bafafa-0.0.1-SNAPSHOT.jar --bafafa.outbox.requeue-dead=true --s
 
 ## Desempenho
 
+Comportamento sob falhas: [roteiro e scripts](loadtest/chaos/README.md).
+
 > As medições são feitas em uma máquina local e não representam produção.
 > Ambiente: {{modelo}}, {{núcleos}} núcleos, {{RAM}} de RAM, Docker com {{CPUs e memória}}.
 
@@ -255,7 +257,7 @@ Como reproduzir em [loadtest/README.md](loadtest/README.md); decisão registrada
 
 ## Observabilidade
 
-Por padrão a gestão escuta somente em `127.0.0.1:8081`, com `health` e `prometheus`.
+Por padrão a gestão escuta somente em `127.0.0.1:8081`, com `health`, `prometheus` e `outbox` (somente leitura).
 Para o Prometheus em Docker alcançar a aplicação executada no host, inicie a aplicação
 em desenvolvimento com `MANAGEMENT_SERVER_ADDRESS=0.0.0.0` e suba:
 

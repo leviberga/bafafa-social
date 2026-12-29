@@ -5,6 +5,7 @@ import com.leviberga.bafafa.outbox.domain.OutboxMessage;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.bson.types.ObjectId;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -22,6 +23,7 @@ import java.time.Instant;
 
 @Slf4j
 @Component
+@ConditionalOnProperty(name = "bafafa.outbox.relay-enabled", matchIfMissing = true)
 class OutboxRelay {
 
     private static final Duration MAX_BACKOFF = Duration.ofMinutes(5);

@@ -96,6 +96,13 @@
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
       "targets": [{"refId": "A", "expr": "sum by (action) (rate(bafafa_ratelimit_rejected_total[5m]))", "legendFormat": "{{action}}"}]
+    },
+    {
+      "id": 12, "type": "timeseries", "title": "Fallback do feed por motivo",
+      "gridPos": {"x": 0, "y": 41, "w": 24, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []},
+      "targets": [{"refId": "A", "expr": "sum by (reason) (rate(bafafa_timeline_fallback_total[1m]))", "legendFormat": "{{reason}}"}]
     }
   ]
 }
