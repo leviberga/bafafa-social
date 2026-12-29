@@ -10,6 +10,8 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.bson.Document;
+import org.bson.types.ObjectId;
+import org.springframework.data.domain.Limit;
 
 import java.util.Collection;
 import java.util.List;
@@ -28,6 +30,21 @@ class DefaultGraphApi implements GraphApi {
         return follows.findByFollowerId(accountId).stream()
                 .map(Follow::getFolloweeId)
                 .collect(Collectors.toSet());
+    }
+
+    @Override
+    public FollowerPage followerIds(String accountId, String cursor, int limit) {
+        Limit fetch = Limit.of(limit + 1);
+        List<Follow> found = cursor == null
+                ? follows.findByFolloweeIdOrderByIdDesc(accountId, fetch)
+                : follows.findByFolloweeIdAndIdLessThanOrderByIdDesc(accountId, new ObjectId(cursor), fetch);
+        String next = found.size() > limit ? found.get(limit - 1).getId().toHexString() : null;
+        return new FollowerPage(found.stream().limit(limit).map(Follow::getFollowerId).toList(), next);
+    }
+
+    @Override
+    public long followerCount(String accountId) {
+        return follows.countByFolloweeId(accountId);
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.leviberga.bafafa.identity.AccountSummary;
 import com.leviberga.bafafa.identity.IdentityApi;
 import com.leviberga.bafafa.outbox.MongoTransactions;
 import com.leviberga.bafafa.outbox.Outbox;
+import com.leviberga.bafafa.post.PostCreated;
 import com.leviberga.bafafa.post.PostReposted;
 import com.leviberga.bafafa.post.RepostRemoved;
 import com.leviberga.bafafa.post.domain.Post;
@@ -14,6 +15,7 @@ import com.leviberga.bafafa.ratelimit.RateLimiter;
 import org.springframework.dao.DuplicateKeyException;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
+import org.springframework.core.env.Environment;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 
@@ -40,6 +42,7 @@ public class PostService {
     private final PostCache cache;
     private final Outbox outbox;
     private final MongoTransactions mongoTx;
+    private final Environment environment;
 
 
 
@@ -48,7 +51,19 @@ public class PostService {
 
     public Post create(UUID authorId, String text) {
         rateLimiter.acquire(RateLimiter.Action.POST_CREATE, "post:create:" + authorId, CREATE_POLICY);
-        return posts.save(Post.create(authorId.toString(), text.trim(), clock.instant()));
+        Post post = Post.create(authorId.toString(), text.trim(), clock.instant());
+        if (!fanoutEnabled()) {
+            return posts.save(post);
+        }
+        return mongoTx.execute(() -> {
+            Post saved = posts.insert(post);
+            outbox.append(new PostCreated(saved.getId().toHexString(), saved.getAuthorId(), saved.getCreatedAt()));
+            return saved;
+        });
+    }
+
+    private boolean fanoutEnabled() {
+        return !"pull".equalsIgnoreCase(environment.getProperty("bafafa.timeline.strategy", "pull"));
     }
 
     public Post reply(UUID authorId, String parentId, String text) {
@@ -136,7 +151,8 @@ public class PostService {
                     return existing.get(); // idempotente
                 }
                 Post repost = posts.insert(Post.repost(author, original, clock.instant()));
-                outbox.append(new PostReposted(original.getId().toHexString(), repost.getId().toHexString(), author));
+                outbox.append(new PostReposted(original.getId().toHexString(), repost.getId().toHexString(), author,
+                        repost.getCreatedAt()));
                 return repost;
             });
         } catch (DuplicateKeyException e) {

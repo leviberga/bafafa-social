@@ -37,7 +37,9 @@ class FollowListServiceTest {
         ProfileApi profiles = mock(ProfileApi.class);
         GraphApi graph = mock(GraphApi.class);
         FollowService service = new FollowService(follows, identity, profiles, graph,
-                mock(RateLimiter.class), Clock.systemUTC());
+                mock(RateLimiter.class), Clock.systemUTC(), mock(com.leviberga.bafafa.outbox.Outbox.class),
+                mock(com.leviberga.bafafa.outbox.MongoTransactions.class),
+                mock(org.springframework.core.env.Environment.class));
         UUID owner = UUID.randomUUID();
         AccountSummary account = mock(AccountSummary.class);
         when(identity.findByHandle("owner")).thenReturn(Optional.of(account));

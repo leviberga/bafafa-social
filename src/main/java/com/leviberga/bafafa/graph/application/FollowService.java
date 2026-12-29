@@ -1,6 +1,10 @@
 package com.leviberga.bafafa.graph.application;
 
 import com.leviberga.bafafa.graph.GraphApi;
+import com.leviberga.bafafa.graph.UserFollowed;
+import com.leviberga.bafafa.graph.UserUnfollowed;
+import com.leviberga.bafafa.outbox.MongoTransactions;
+import com.leviberga.bafafa.outbox.Outbox;
 import com.leviberga.bafafa.graph.domain.Follow;
 import com.leviberga.bafafa.graph.domain.FollowRepository;
 import com.leviberga.bafafa.identity.IdentityApi;
@@ -10,6 +14,7 @@ import com.leviberga.bafafa.ratelimit.RateLimitPolicy;
 import com.leviberga.bafafa.ratelimit.RateLimiter;
 import lombok.RequiredArgsConstructor;
 import org.bson.types.ObjectId;
+import org.springframework.core.env.Environment;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
@@ -37,6 +42,9 @@ public class FollowService {
     private final GraphApi graph;
     private final RateLimiter rateLimiter;
     private final Clock clock;
+    private final Outbox outbox;
+    private final MongoTransactions mongoTx;
+    private final Environment environment;
 
     public record FollowStats(long followerCount, long followingCount, boolean followedByMe) {
     }
@@ -62,7 +70,15 @@ public class FollowService {
             throw new GraphErrors.FollowLimitReached();
         }
         try {
-            follows.insert(Follow.of(follower, followee, clock.instant()));
+            Follow follow = Follow.of(follower, followee, clock.instant());
+            if (fanoutEnabled()) {
+                mongoTx.run(() -> {
+                    follows.insert(follow);
+                    outbox.append(new UserFollowed(follower, followee));
+                });
+            } else {
+                follows.insert(follow);
+            }
         } catch (DuplicateKeyException e) {
             // Requisição simultânea do mesmo usuário: o resultado é o mesmo.
         }
@@ -70,7 +86,21 @@ public class FollowService {
 
     public void unfollow(UUID followerId, String handle) {
         rateLimiter.acquire(RateLimiter.Action.GRAPH_FOLLOW, "graph:follow:" + followerId, POLICY);
-        follows.deleteByFollowerIdAndFolloweeId(followerId.toString(), resolve(handle));
+        String follower = followerId.toString();
+        String followee = resolve(handle);
+        if (!fanoutEnabled()) {
+            follows.deleteByFollowerIdAndFolloweeId(follower, followee);
+            return;
+        }
+        mongoTx.run(() -> {
+            if (follows.deleteByFollowerIdAndFolloweeId(follower, followee) > 0) {
+                outbox.append(new UserUnfollowed(follower, followee));
+            }
+        });
+    }
+
+    private boolean fanoutEnabled() {
+        return !"pull".equalsIgnoreCase(environment.getProperty("bafafa.timeline.strategy", "pull"));
     }
 
     public FollowStats stats(String handle, UUID viewerId) {
