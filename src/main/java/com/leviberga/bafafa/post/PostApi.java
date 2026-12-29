@@ -8,6 +8,9 @@ public interface PostApi {
 
     boolean hasReposted(String canonicalPostId, String userId);
 
+    /** Reposts existentes de um post, para conferir o contador. */
+    long countReposts(String postId);
+
     List<PostView> findFeedCandidates(Collection<String> authorIds, String beforeCursor, int limit);
 
     List<PostView> findRecentPosts(String beforeCursor, int limit);

@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/** Comum a push e hybrid; o limite de celebridade s? existe em hybrid. */
+/** Comum a push e hybrid; o limite de celebridade só existe em hybrid. */
 abstract class FanoutScenarios {
 
     @Autowired

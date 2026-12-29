@@ -209,6 +209,36 @@ os feeds completos. Uma conta que deixa de ser celebridade não tem os posts ant
 copiados de volta até o feed ser reconstruído. Ao trocar de estratégia, apague as chaves
 `timeline:*`.
 
+## Reconciliação e mensagens DEAD
+
+`likeCount` e `repostCount` são atualizados por eventos. Um job (desligado por padrão) confere
+`post_stats` contra `likes` e os reposts:
+
+| Propriedade | Padrão | Efeito |
+|---|---|---|
+| `bafafa.reconciliation.cron` | `-` (desligado) | ex.: `0 */15 * * * *` liga a cada 15 min |
+| `bafafa.reconciliation.dry-run` | `true` | só registra no log e conta; `false` corrige |
+| `bafafa.reconciliation.quiet-period` | `10m` | ignora contadores ajustados há menos tempo |
+| `bafafa.reconciliation.batch-size` | `500` | documentos por lote |
+
+Só corrige a diferença repetida em duas execuções seguidas. Métricas:
+`bafafa.reconciliation.checked`, `.diverged` e `.fixed`.
+**Atenção:** antes de `dry-run=false`, confira se o outbox não tem backlog nem DEAD antigos: um
+evento entregue depois da correção é somado de novo (uma execução posterior corrige).
+
+Situação do outbox (somente leitura, porta de gestão):
+
+```powershell
+curl.exe http://127.0.0.1:8081/actuator/outbox
+```
+
+Reenfileirar as mensagens DEAD (depois de resolver a causa; o processo encerra sozinho e a
+aplicação em execução entrega as mensagens):
+
+```powershell
+java -jar target\bafafa-0.0.1-SNAPSHOT.jar --bafafa.outbox.requeue-dead=true --server.port=0 --management.server.port=-1
+```
+
 ## Desempenho
 
 > As medições são feitas em uma máquina local e não representam produção.

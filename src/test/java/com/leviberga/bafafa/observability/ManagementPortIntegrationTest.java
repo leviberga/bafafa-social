@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest(classes = BafafaApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {"management.server.port=0", "bafafa.outbox.poll-interval=PT1H",
-                "management.endpoints.web.exposure.include=health,prometheus,env"})
+                "management.endpoints.web.exposure.include=health,prometheus,outbox,env"})
 @Import(TestcontainersConfiguration.class)
 @AutoConfigureMetrics
 class ManagementPortIntegrationTest {
@@ -60,6 +60,10 @@ class ManagementPortIntegrationTest {
         assertEquals(200, metrics.statusCode());
         assertTrue(metrics.body().contains("jvm_memory_used_bytes"));
         assertTrue(metrics.body().contains("bafafa_post_feed_query_seconds_count"));
+        HttpResponse<String> outbox = get(managementPort, "/actuator/outbox");
+        assertEquals(200, outbox.statusCode());
+        assertTrue(outbox.body().contains("\"DEAD\""));
+        assertNotEquals(200, get(applicationPort, "/actuator/outbox").statusCode());
         assertEquals(403, get(managementPort, "/actuator/env").statusCode());
         assertEquals(403, get(managementPort, "/actuator").statusCode());
     }

@@ -22,15 +22,18 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,prometheus
+        include: health,prometheus,outbox
   metrics:
     distribution:
       percentiles-histogram:
         http.server.requests: true
 bafafa:
+  reconciliation:
+    cron: "-" # desligado; ex.: "0 */15 * * * *"
+    dry-run: true
   timeline:
     strategy: pull # pull | push | hybrid
-    celebrity-threshold: 1000 # vale s? em hybrid
+    celebrity-threshold: 1000 # vale só em hybrid
   auth:
     jwt-secret: ${JWT_SECRET:dev-only-secret-troque-em-producao-0123456789}
     access-token-ttl: 15m

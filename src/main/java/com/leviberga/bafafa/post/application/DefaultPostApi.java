@@ -49,6 +49,13 @@ class DefaultPostApi implements PostApi {
     }
 
     @Override
+    public long countReposts(String postId) {
+        return ObjectId.isValid(postId)
+                ? repository.countByRepostOfIdAndDeletedAtIsNull(new ObjectId(postId))
+                : 0;
+    }
+
+    @Override
     public List<PostView> findFeedCandidates(Collection<String> authorIds, String beforeCursor, int limit) {
         return meters.timer("bafafa.post.feed.query", "type", "candidates")
                 .record(() -> findFeedCandidatesTimed(authorIds, beforeCursor, limit));

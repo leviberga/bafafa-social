@@ -38,4 +38,6 @@ public interface PostRepository extends MongoRepository<Post, ObjectId> {
     boolean existsByAuthorIdAndRepostOfId(String authorId, ObjectId repostOfId);
 
     long deleteByAuthorIdAndRepostOfId(String authorId, ObjectId repostOfId);
+
+    long countByRepostOfIdAndDeletedAtIsNull(ObjectId repostOfId);
 }

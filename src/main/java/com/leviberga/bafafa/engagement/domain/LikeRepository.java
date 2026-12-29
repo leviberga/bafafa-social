@@ -9,6 +9,8 @@ import java.util.Optional;
 
 public interface LikeRepository extends MongoRepository<Like, ObjectId> {
 
+    long countByPostId(String postId);
+
     boolean existsByPostIdAndUserId(String postId, String userId);
 
     long deleteByPostIdAndUserId(String postId, String userId);

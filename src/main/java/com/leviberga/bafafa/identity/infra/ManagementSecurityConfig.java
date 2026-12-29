@@ -19,7 +19,7 @@ class ManagementSecurityConfig {
                     return port != null && !port.equals(applicationPort) && request.getLocalPort() == port;
                 })
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(EndpointRequest.to("health", "prometheus")).permitAll()
+                        .requestMatchers(EndpointRequest.to("health", "prometheus", "outbox")).permitAll()
                         .anyRequest().denyAll())
                 .build();
     }
