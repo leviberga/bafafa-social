@@ -23,8 +23,10 @@ class FeedStore {
     // Um ZSET recriado ap?s evic??o ou expira??o est? incompleto, ent?o perde a marca :ready.
     private static final byte[] ADD_SCRIPT = bytes("""
             if redis.call('EXISTS', KEYS[1]) == 0 then redis.call('DEL', KEYS[2]) end
-            for i = 3, #ARGV, 2 do redis.call('ZADD', KEYS[1], ARGV[i], ARGV[i + 1]) end
+            for i = 4, #ARGV, 2 do redis.call('ZADD', KEYS[1], ARGV[i], ARGV[i + 1]) end
             redis.call('ZREMRANGEBYRANK', KEYS[1], 0, -(tonumber(ARGV[2]) + 1))
+            local floor = redis.call('GET', KEYS[2])
+            if floor and tonumber(ARGV[3]) > tonumber(floor) then redis.call('SET', KEYS[2], ARGV[3]) end
             redis.call('EXPIRE', KEYS[1], ARGV[1])
             redis.call('EXPIRE', KEYS[2], ARGV[1])
             return 0
@@ -48,12 +50,18 @@ class FeedStore {
     }
 
     void add(Collection<String> accountIds, List<FeedItem> items) {
+        add(accountIds, items, 0);
+    }
+
+    /** {@code floor}: abaixo desse score o ZSET pode ter buracos (0 = sem restri??o). */
+    void add(Collection<String> accountIds, List<FeedItem> items, long floor) {
         if (accountIds.isEmpty() || items.isEmpty()) {
             return;
         }
         List<byte[]> args = new ArrayList<>();
         args.add(bytes(String.valueOf(TTL.toSeconds())));
         args.add(bytes(String.valueOf(MAX_SIZE)));
+        args.add(bytes(String.valueOf(floor)));
         for (FeedItem item : items) {
             args.add(bytes(String.valueOf(item.score())));
             args.add(bytes(item.id()));
@@ -69,6 +77,47 @@ class FeedStore {
             }
             return null;
         });
+    }
+
+    void markReady(String accountId, long floor) {
+        redis.opsForValue().set(readyKey(accountId), String.valueOf(floor), TTL);
+    }
+
+    /** Menor score coberto pelo feed, ou nulo se ele n?o existe ou est? incompleto. */
+    Long floor(String accountId) {
+        String marker = redis.opsForValue().get(readyKey(accountId));
+        Long size = marker == null ? null : redis.opsForZSet().zCard(key(accountId));
+        if (size == null || size == 0) {
+            return null;
+        }
+        long floor = Long.parseLong(marker);
+        if (size >= MAX_SIZE) {
+            var oldest = redis.opsForZSet().rangeWithScores(key(accountId), 0, 0);
+            floor = Math.max(floor, oldest.iterator().next().getScore().longValue());
+        }
+        return floor;
+    }
+
+    /** Itens depois do cursor, do mais novo para o mais antigo; empates seguem o id decrescente. */
+    List<FeedItem> range(String accountId, FeedCursor before, long floor, int count) {
+        double max = before == null ? Double.POSITIVE_INFINITY : before.score();
+        List<FeedItem> result = new ArrayList<>(count);
+        long offset = 0;
+        while (result.size() < count) {
+            var tuples = redis.opsForZSet()
+                    .reverseRangeByScoreWithScores(key(accountId), floor, max, offset, count);
+            for (var tuple : tuples) {
+                long score = tuple.getScore().longValue();
+                if (result.size() < count && (before == null || before.isAfter(score, tuple.getValue()))) {
+                    result.add(new FeedItem(tuple.getValue(), score));
+                }
+            }
+            if (tuples.size() < count) {
+                break;
+            }
+            offset += tuples.size();
+        }
+        return result;
     }
 
     void delete(String accountId) {

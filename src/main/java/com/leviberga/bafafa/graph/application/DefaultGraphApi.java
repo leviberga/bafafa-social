@@ -48,6 +48,20 @@ class DefaultGraphApi implements GraphApi {
     }
 
     @Override
+    public Set<String> followedByMoreThan(Collection<String> accountIds, long followers) {
+        if (accountIds.isEmpty()) {
+            return Set.of();
+        }
+        Aggregation aggregation = Aggregation.newAggregation(
+                Aggregation.match(Criteria.where("followeeId").in(accountIds)),
+                Aggregation.group("followeeId").count().as("followerCount"),
+                Aggregation.match(Criteria.where("followerCount").gt(followers)));
+        return mongo.aggregate(aggregation, Follow.class, Document.class).getMappedResults().stream()
+                .map(document -> document.getString("_id"))
+                .collect(Collectors.toSet());
+    }
+
+    @Override
     public Set<String> followedAmong(String accountId, Collection<String> candidateIds) {
         if (candidateIds.isEmpty()) {
             return Set.of();

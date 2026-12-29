@@ -71,7 +71,9 @@ class FanoutListener {
             List<FeedItem> items = posts.findFeedCandidates(List.of(event.followeeId()), null, BACKFILL).stream()
                     .map(FanoutListener::item)
                     .toList();
-            store.add(List.of(event.followerId()), items);
+            // O backfill ? parcial: abaixo do item mais antigo dele a leitura precisa consultar o banco.
+            store.add(List.of(event.followerId()), items,
+                    items.size() < BACKFILL ? 0 : items.getLast().score());
             recipients("follow").record(1);
         });
     }

@@ -10,7 +10,9 @@ import com.leviberga.bafafa.post.PostView;
 import com.leviberga.bafafa.post.PostViewPage;
 import com.leviberga.bafafa.profile.AuthorCard;
 import com.leviberga.bafafa.profile.ProfileApi;
+import com.leviberga.bafafa.timeline.application.PullSource;
 import com.leviberga.bafafa.timeline.application.Timeline;
+import com.leviberga.bafafa.timeline.application.TimelineProperties;
 import com.leviberga.bafafa.timeline.application.TimelineErrors;
 import com.leviberga.bafafa.timeline.application.TimelineService;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -39,7 +41,8 @@ class TimelineServiceTest {
     private final EngagementApi engagement = mock(EngagementApi.class);
     private final IdentityApi identity = mock(IdentityApi.class);
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-    private final TimelineService service = new TimelineService(graph, posts, profiles, engagement, identity, meters);
+    private final TimelineService service = new TimelineService(graph, posts, profiles, engagement, identity, meters,
+            new PullSource(graph, posts), new TimelineProperties(TimelineProperties.Strategy.PULL, 1000));
 
     @Test
     void homeHydratesRepostsInOrderAndPaginatesByCandidateId() {

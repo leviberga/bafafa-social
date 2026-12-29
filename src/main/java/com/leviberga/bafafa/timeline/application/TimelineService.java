@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -37,24 +38,22 @@ public class TimelineService {
     private final EngagementApi engagement;
     private final IdentityApi identity;
     private final MeterRegistry meters;
+    private final FeedCandidateSource feed;
+    private final TimelineProperties properties;
 
     private record Entry(PostView candidate, PostView shown) {
     }
 
-    public Timeline.Page home(UUID viewerId, String cursor, int limit) {
-        return meters.timer("bafafa.timeline.home", "strategy", "pull")
-                .record(() -> homePull(viewerId, cursor, limit));
-    }
-
-    private Timeline.Page homePull(UUID viewerId, String cursor, int limit) {
-        Set<String> authors = new HashSet<>(graph.followingIds(viewerId.toString()));
-        authors.add(viewerId.toString());
-        return assemble(authors, viewerId, cursor, limit);
+    public Timeline.Page home(UUID viewerId, String cursor, int rawLimit) {
+        return meters.timer("bafafa.timeline.home", "strategy", properties.strategy().tag()).record(() -> {
+            int limit = clamp(rawLimit);
+            return assembleCandidates(feed.find(viewerId, cursor, limit + 1), viewerId, limit, feed::cursorFor);
+        });
     }
 
     public Timeline.Page explore(UUID viewerId, String cursor, int rawLimit) {
         int limit = clamp(rawLimit);
-        return assembleCandidates(posts.findRecentPosts(cursor, limit + 1), viewerId, limit);
+        return assembleCandidates(posts.findRecentPosts(cursor, limit + 1), viewerId, limit, PostView::id);
     }
 
     public Timeline.Page ofUser(String handle, UUID viewerId, String cursor, int limit) {
@@ -122,15 +121,17 @@ public class TimelineService {
 
     private Timeline.Page assemble(Collection<String> authorIds, UUID viewerId, String cursor, int rawLimit) {
         int limit = clamp(rawLimit);
-        return assembleCandidates(posts.findFeedCandidates(authorIds, cursor, limit + 1), viewerId, limit);
+        return assembleCandidates(posts.findFeedCandidates(authorIds, cursor, limit + 1), viewerId, limit,
+                PostView::id);
     }
 
-    private Timeline.Page assembleCandidates(List<PostView> found, UUID viewerId, int limit) {
+    private Timeline.Page assembleCandidates(List<PostView> found, UUID viewerId, int limit,
+                                             Function<PostView, String> cursorFor) {
         List<PostView> candidates = new ArrayList<>(found);
         String nextCursor = null;
         if (candidates.size() > limit) {
             candidates = new ArrayList<>(candidates.subList(0, limit));
-            nextCursor = candidates.getLast().id();
+            nextCursor = cursorFor.apply(candidates.getLast());
         }
         Set<String> originalIds = candidates.stream()
                 .map(PostView::repostOfId).filter(Objects::nonNull).collect(Collectors.toSet());

@@ -14,6 +14,8 @@ public interface GraphApi {
 
     long followerCount(String accountId);
 
+    Set<String> followedByMoreThan(Collection<String> accountIds, long followers);
+
     Set<String> followedAmong(String accountId, Collection<String> candidateIds);
 
     List<String> mostFollowedExcept(Collection<String> excludedIds, long offset, int limit);
