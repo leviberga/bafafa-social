@@ -23,6 +23,7 @@ final class SeedDataGenerator {
             "Silva", "Santos", "Oliveira", "Souza", "Costa", "Pereira", "Rodrigues", "Almeida",
             "Lima", "Ferreira", "Ribeiro", "Carvalho", "Mendes", "Cardoso", "Martins", "Barbosa"
     };
+    private static final int[] COHORTS = {2000, 1000, 500, 200, 50, 10};
     private final Random random;
     private final Instant reference;
     private final int size;
@@ -56,8 +57,10 @@ final class SeedDataGenerator {
 
     Set<Integer> follows(int follower) {
         int group = follower % 100;
-        int desired = group < 3 ? 1500 + random.nextInt(301)
-                : group < 8 ? 450 + random.nextInt(101)
+        // Coortes exatas (1% cada) para a curva de latência por contas seguidas.
+        int desired = group < COHORTS.length ? COHORTS[group]
+                : group < 8 ? 1500 + random.nextInt(301)
+                : group < 12 ? 450 + random.nextInt(101)
                 : 10 + random.nextInt(41);
         int count = Math.min(size - 1, desired);
         Set<Integer> selected = new HashSet<>();

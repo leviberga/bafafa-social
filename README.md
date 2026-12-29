@@ -190,24 +190,38 @@ Problemas comuns no ambiente local:
 - **Porta 27017 ocupada**: se houver um MongoDB instalado no Windows como serviço, ele atende antes do container e, por não ser um replica set, as transações falham (`Transaction numbers are only allowed on a replica set member`). Pare o serviço.
 - **`There are already Docker Compose services running, skipping startup`**: o Spring Boot só sobe os containers quando nenhum serviço do compose está rodando. Se só parte deles estiver de pé, rode `docker compose down` (sem `-v`, que apagaria os dados) e deixe a aplicação subir o conjunto.
 
-## Estrat?gia de timeline
+## Estratégia de timeline
 
-`bafafa.timeline.strategy` (padr?o `pull`) escolhe como o feed home ? montado:
+`bafafa.timeline.strategy` (padrão `pull`) escolhe como o feed home é montado:
 
 - `pull`: consulta, a cada leitura, os posts das contas seguidas.
-- `push`: cada post ou repost ? copiado, via outbox, para o ZSET `timeline:v1:{accountId}`
-  do autor e de todos os seguidores (at? 800 itens, TTL de 7 dias).
+- `push`: cada post ou repost é copiado, via outbox, para o ZSET `timeline:v1:{accountId}`
+  do autor e de todos os seguidores (até 800 itens, TTL de 7 dias).
 - `hybrid`: igual a `push`, mas contas com mais de `bafafa.timeline.celebrity-threshold`
-  seguidores (padr?o 1000) n?o s?o copiadas; os posts delas s?o consultados na leitura.
+  seguidores (padrão 1000) não são copiadas; os posts delas são consultados na leitura.
 
 Em `push` e `hybrid` o feed ? **eventualmente consistente**: um post novo, ou o backfill
-dos 50 itens mais recentes de quem acabou de ser seguido, costuma aparecer em at? 1 s
-(mais se o Redis ou o relay do outbox estiverem com falha). Se o ZSET n?o existir, estiver
-incompleto ou o Redis falhar, a resposta vem do banco e o ZSET ? reconstru?do em segundo
-plano (m?trica `bafafa.timeline.fallback`). A chave `timeline:v1:{accountId}:ready` marca
-os feeds completos. Uma conta que deixa de ser celebridade n?o tem os posts antigos
-copiados de volta at? o feed ser reconstru?do. Ao trocar de estrat?gia, apague as chaves
+dos 50 itens mais recentes de quem acabou de ser seguido, costuma aparecer em até 1 s
+(mais se o Redis ou o relay do outbox estiverem com falha). Se o ZSET não existir, estiver
+incompleto ou o Redis falhar, a resposta vem do banco e o ZSET é reconstruído em segundo
+plano (métrica `bafafa.timeline.fallback`). A chave `timeline:v1:{accountId}:ready` marca
+os feeds completos. Uma conta que deixa de ser celebridade não tem os posts antigos
+copiados de volta até o feed ser reconstruído. Ao trocar de estratégia, apague as chaves
 `timeline:*`.
+
+## Desempenho
+
+> As medições são feitas em uma máquina local e não representam produção.
+> Ambiente: {{modelo}}, {{núcleos}} núcleos, {{RAM}} de RAM, Docker com {{CPUs e memória}}.
+
+| Métrica | pull | push | hybrid |
+|---|---|---|---|
+| p95 do feed, 500 seguidos (ms) | {{...}} | {{...}} | {{...}} |
+| p95 do feed, 2.000 seguidos (ms) | {{...}} | {{...}} | {{...}} |
+| p95 de POST /posts (ms) | {{...}} | {{...}} | {{...}} |
+
+Como reproduzir em [loadtest/README.md](loadtest/README.md); decisão registrada no
+[ADR 0001](docs/adr/0001-estrategia-de-timeline.md).
 
 ## Observabilidade
 

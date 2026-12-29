@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
-/** Feeds pr?-calculados: um ZSET por conta, com o id do item como membro e o instante de cria??o como score. */
+/** Feeds pré-calculados: um ZSET por conta, com o id do item como membro e o instante de criação como score. */
 @Component
 @EnableConfigurationProperties(TimelineProperties.class)
 class FeedStore {
@@ -20,7 +20,7 @@ class FeedStore {
     static final int MAX_SIZE = 800;
     private static final Duration TTL = Duration.ofDays(7);
 
-    // Um ZSET recriado ap?s evic??o ou expira??o est? incompleto, ent?o perde a marca :ready.
+    // Um ZSET recriado após evicção ou expiração está incompleto, então perde a marca :ready.
     private static final byte[] ADD_SCRIPT = bytes("""
             if redis.call('EXISTS', KEYS[1]) == 0 then redis.call('DEL', KEYS[2]) end
             for i = 4, #ARGV, 2 do redis.call('ZADD', KEYS[1], ARGV[i], ARGV[i + 1]) end
@@ -53,7 +53,7 @@ class FeedStore {
         add(accountIds, items, 0);
     }
 
-    /** {@code floor}: abaixo desse score o ZSET pode ter buracos (0 = sem restri??o). */
+    /** {@code floor}: abaixo desse score o ZSET pode ter buracos (0 = sem restrição). */
     void add(Collection<String> accountIds, List<FeedItem> items, long floor) {
         if (accountIds.isEmpty() || items.isEmpty()) {
             return;
@@ -83,7 +83,7 @@ class FeedStore {
         redis.opsForValue().set(readyKey(accountId), String.valueOf(floor), TTL);
     }
 
-    /** Menor score coberto pelo feed, ou nulo se ele n?o existe ou est? incompleto. */
+    /** Menor score coberto pelo feed, ou nulo se ele não existe ou está incompleto. */
     Long floor(String accountId) {
         String marker = redis.opsForValue().get(readyKey(accountId));
         Long size = marker == null ? null : redis.opsForZSet().zCard(key(accountId));

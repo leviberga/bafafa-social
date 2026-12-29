@@ -21,8 +21,8 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
- * L? o ZSET pr?-calculado (e, em hybrid, mescla os posts de celebridades). Sempre que o ZSET n?o
- * garante a p?gina inteira, a resposta vem do {@link PullSource}: nunca h? feed vazio por cache frio.
+ * Lê o ZSET pré-calculado (e, em hybrid, mescla os posts de celebridades). Sempre que o ZSET não
+ * garante a página inteira, a resposta vem do {@link PullSource}: nunca há feed vazio por cache frio.
  */
 @Slf4j
 @RequiredArgsConstructor
@@ -70,12 +70,12 @@ class PushSource implements FeedCandidateSource {
                 }
                 position = new FeedCursor(batch.getLast().score(), batch.getLast().id());
             }
-            // H? itens mais antigos que o ZSET n?o cobre.
+            // Há itens mais antigos que o ZSET não cobre.
             if (found.size() < limit && floor > 0) {
                 return fallback("exhausted", viewerId, cursor, limit, false);
             }
         } catch (DataAccessException e) {
-            log.warn("Falha ao ler o feed pr?-calculado de {}", viewer, e);
+            log.warn("Falha ao ler o feed pré-calculado de {}", viewer, e);
             return fallback("error", viewerId, cursor, limit, true);
         }
         if (hasUnfollowedAuthor(viewer, found)) {

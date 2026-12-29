@@ -148,7 +148,7 @@ class TimelineFlowIntegrationTest {
         User fan = newUser(mvc);
         follow(fan, author.handle());
         createPost(mvc, author, "n0");
-        home(fan, null, null).andExpect(status().isOk()); // aquece o feed pr?-calculado, se houver
+        home(fan, null, null).andExpect(status().isOk()); // aquece o feed pré-calculado, se houver
         List<String> expected = new ArrayList<>(List.of("n0"));
         List<String> ids = new ArrayList<>();
         for (int i = 1; i <= 7; i++) {

@@ -22,8 +22,8 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Fan-out na escrita. Falhas do Redis propagam para o outbox tentar de novo; reentregas s?o inofensivas
- * porque ZADD ? idempotente. Roda por ?ltimo para n?o atrasar os demais consumidores.
+ * Fan-out na escrita. Falhas do Redis propagam para o outbox tentar de novo; reentregas são inofensivas
+ * porque ZADD é idempotente. Roda por último para não atrasar os demais consumidores.
  */
 @Component
 @RequiredArgsConstructor
@@ -71,7 +71,7 @@ class FanoutListener {
             List<FeedItem> items = posts.findFeedCandidates(List.of(event.followeeId()), null, BACKFILL).stream()
                     .map(FanoutListener::item)
                     .toList();
-            // O backfill ? parcial: abaixo do item mais antigo dele a leitura precisa consultar o banco.
+            // O backfill é parcial: abaixo do item mais antigo dele a leitura precisa consultar o banco.
             store.add(List.of(event.followerId()), items,
                     items.size() < BACKFILL ? 0 : items.getLast().score());
             recipients("follow").record(1);

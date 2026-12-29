@@ -99,6 +99,36 @@ taxas adequadas à máquina e aumente-as entre ensaios até observar saturação
 rampa não garante saturação por si só. O escalonamento concorrente pode variar
 entre execuções mesmo com a mesma semente.
 
+## Comparativo entre pull, push e hybrid
+
+O seed precisa ter as coortes exatas de 10, 50, 200, 500, 1.000 e 2.000 contas seguidas;
+regenere-o se `users.json` for anterior a elas. Com o compose no ar, o jar empacotado e
+**nenhuma aplicação rodando**:
+
+```powershell
+.\loadtest\run-comparison.ps1 -Heap 1g -Rate 5 -Runs 3
+```
+
+Em Linux/macOS: `RUNS=3 ./loadtest/run-comparison.sh`. Para cada estratégia o script
+executa **`FLUSHDB` no Redis do compose**, inicia o jar, pré-aquece os ZSETs
+(push/hybrid, propriedade `bafafa.timeline.prewarm-file`, só no perfil `loadtest`), roda
+`curve`, `home` e `write` (cada um com seu aquecimento) e salva summaries, métricas e
+estatísticas do Redis em `results/<data>-<estrategia>/`.
+
+- A curva (`k6/scenarios/curve.js`) mede a primeira página, uma coorte por vez, na mesma
+  taxa de chegada (`CURVE_SECONDS`, padrão 60).
+- O custo da escrita é o `POST /posts` do cenário `write` mais o fan-out assíncrono.
+- O `write` acumula posts, então a ordem das estratégias pode favorecer a primeira. Alterne
+  `-Strategies` entre rodadas ou restaure os bancos.
+- O Redis tem 128 MB: confira evicções e fallbacks no relatório. `-RedisMaxMemory 512mb`
+  muda o limite em execução (vale até recriar o container); registre o valor usado.
+
+O relatório (`comparativo.md`, `.csv` e `p95-por-seguidos.svg`) é gerado ao final ou com:
+
+```powershell
+node loadtest\report\compare.js <saida> <dir-pull> <dir-push> <dir-hybrid>
+```
+
 ## Modelo e interpretação
 
 Um aquecimento de um minuto usa `ramping-arrival-rate`; depois de até 30 segundos

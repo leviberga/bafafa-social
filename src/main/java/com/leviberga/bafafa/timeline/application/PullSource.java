@@ -21,7 +21,7 @@ public class PullSource implements FeedCandidateSource {
     public List<PostView> find(UUID viewerId, String cursor, int limit) {
         Set<String> authors = new HashSet<>(graph.followingIds(viewerId.toString()));
         authors.add(viewerId.toString());
-        // Aceita tamb?m o cursor do feed pr?-calculado, usado no fallback.
+        // Aceita também o cursor do feed pré-calculado, usado no fallback.
         FeedCursor precomputed = FeedCursor.parse(cursor);
         return posts.findFeedCandidates(authors, precomputed == null ? cursor : precomputed.id(), limit);
     }

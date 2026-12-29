@@ -50,7 +50,7 @@ class FanoutHybridIntegrationTest extends FanoutScenarios {
         follow(newUser(mvc), celebrity);
         follow(fan, friend);
         createPost(mvc, friend, "amigo-0");
-        home(fan, null); // dispara a reconstru??o
+        home(fan, null); // dispara a reconstrução
         eventually(() -> org.junit.jupiter.api.Assertions.assertTrue(redis.hasKey(key(fan) + ":ready")));
 
         String first = createPost(mvc, celebrity, "famoso-1");

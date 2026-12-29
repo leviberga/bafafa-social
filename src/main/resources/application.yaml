@@ -1,7 +1,7 @@
 spring:
   data:
     redis:
-      timeout: 1s # sem Redis, o rate limit, o cache e o feed desistem r?pido
+      timeout: 1s # sem Redis, o rate limit, o cache e o feed desistem rápido
       connect-timeout: 1s
     mongodb:
       uri: mongodb://127.0.0.1:27017/bafafa?replicaSet=rs0

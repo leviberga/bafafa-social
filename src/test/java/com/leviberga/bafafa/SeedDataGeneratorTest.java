@@ -43,10 +43,12 @@ class SeedDataGeneratorTest {
         int small = 0;
         int medium = 0;
         int large = 0;
+        var exact = new HashSet<Integer>();
         for (int user = 0; user < size; user++) {
             var targets = generator.follows(user);
             assertTrue(targets.size() >= 10 && targets.size() <= 2000);
             assertTrue(!targets.contains(user));
+            exact.add(targets.size());
             if (targets.size() <= 50) small++;
             if (targets.size() >= 450 && targets.size() <= 550) medium++;
             if (targets.size() >= 1500) large++;
@@ -55,6 +57,7 @@ class SeedDataGeneratorTest {
             }
         }
         assertTrue(small > 0 && medium > 0 && large > 0);
+        assertTrue(exact.containsAll(java.util.List.of(10, 50, 200, 500, 1000, 2000)));
         return counts;
     }
 }

@@ -9,7 +9,7 @@ record FeedCursor(long score, String id) {
 
     private static final Pattern FORMAT = Pattern.compile("(\\d{1,15}):([0-9a-f]{24})");
 
-    /** Nulo quando o texto n?o est? no formato do feed pr?-calculado. */
+    /** Nulo quando o texto não está no formato do feed pré-calculado. */
     static FeedCursor parse(String cursor) {
         if (cursor == null) {
             return null;

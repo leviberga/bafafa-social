@@ -39,7 +39,7 @@ class FeedRebuilder {
         this.store = store;
     }
 
-    /** Melhor esfor?o: pedidos repetidos ou al?m da fila s?o descartados, o pr?ximo acesso tenta de novo. */
+    /** Melhor esforço: pedidos repetidos ou além da fila são descartados, o próximo acesso tenta de novo. */
     void rebuildAsync(String accountId) {
         if (!inFlight.add(accountId)) {
             return;
@@ -65,7 +65,7 @@ class FeedRebuilder {
             authors.removeAll(graph.followedByMoreThan(authors, properties.celebrityThreshold()));
         }
         authors.add(accountId);
-        // Apaga antes de consultar: um fan-out concorrente ? somado, n?o perdido.
+        // Apaga antes de consultar: um fan-out concorrente é somado, não perdido.
         store.delete(accountId);
         List<FeedItem> items = posts.findFeedCandidates(authors, null, REBUILD_SIZE).stream()
                 .map(FanoutListener::item)
